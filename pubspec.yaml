@@ -1,5 +1,5 @@
 name: uvs_premium_messaging
-description: UVS visual messaging demo
+description: UVS premium messaging app
 publish_to: none
 version: 1.0.0+1
 environment:
@@ -8,6 +8,7 @@ dependencies:
   flutter:
     sdk: flutter
   supabase_flutter: ^2.0.0
+  image_picker: ^1.1.2
 dev_dependencies:
   flutter_test:
     sdk: flutter
