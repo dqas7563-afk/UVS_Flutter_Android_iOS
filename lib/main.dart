@@ -1,72 +1,181 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 const supabaseUrl = 'https://cetwebumbxxnlaltbxes.supabase.co';
 const supabasePublishableKey = 'sb_publishable_8hr5k-M7_4I5dNliduf47w_dP4hIoyt';
+const plum = Color(0xFF543248), cream = Color(0xFFFAF8F4);
+final db = Supabase.instance.client;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Supabase.initialize(
-    url: supabaseUrl,
-    publishableKey: supabasePublishableKey,
-  );
+  await Supabase.initialize(url: supabaseUrl, publishableKey: supabasePublishableKey);
   runApp(const UVS());
 }
-
-const plum = Color(0xFF543248), cream = Color(0xFFFAF8F4);
 class UVS extends StatelessWidget {
   const UVS({super.key});
-  @override Widget build(BuildContext context) => MaterialApp(title:'UVS',debugShowCheckedModeBanner:false,
-    theme:ThemeData(useMaterial3:true,scaffoldBackgroundColor:cream,colorScheme:ColorScheme.fromSeed(seedColor:plum)),home:const Start());
+  @override Widget build(BuildContext context) => MaterialApp(
+    title: 'UVS', debugShowCheckedModeBanner: false,
+    theme: ThemeData(useMaterial3: true, scaffoldBackgroundColor: cream,
+      colorScheme: ColorScheme.fromSeed(seedColor: plum)),
+    home: const Gate());
 }
-class Start extends StatefulWidget {const Start({super.key}); @override State<Start> createState()=>_StartState();}
-class _StartState extends State<Start>{
-  @override void initState(){super.initState();Future.delayed(const Duration(seconds:2),(){if(mounted)Navigator.pushReplacement(context,MaterialPageRoute(builder:(_)=>const Welcome()));});}
-  @override Widget build(BuildContext context)=>Scaffold(body:Stack(children:[
-    Positioned.fill(child:Container(color:cream)),Positioned(left:0,right:0,bottom:0,height:230,child:Image.asset('assets/images/fabric.png',fit:BoxFit.cover)),
-    Center(child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.local_florist_outlined,size:70,color:plum),
-    const Text('UVS',style:TextStyle(fontFamily:'serif',fontSize:68,color:plum)),const Text('P R E M I U M   M E S S A G I N G',style:TextStyle(fontSize:10,color:Colors.grey)),
-    const SizedBox(height:28),const Text('Connected in Every Dimension',style:TextStyle(color:Colors.grey))]))])); 
+class Gate extends StatelessWidget {
+  const Gate({super.key});
+  @override Widget build(BuildContext context) => StreamBuilder<AuthState>(
+    stream: db.auth.onAuthStateChange,
+    builder: (context, s) => db.auth.currentSession == null ? const AuthPage() : const HomePage());
 }
-class Welcome extends StatelessWidget{const Welcome({super.key});
- @override Widget build(BuildContext context)=>Scaffold(body:SafeArea(child:Column(children:[
-  Align(alignment:Alignment.centerRight,child:TextButton(onPressed:()=>go(context),child:const Text('Skip'))),
-  Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:20),child:ClipRRect(borderRadius:BorderRadius.circular(28),child:Image.asset('assets/images/people.png',width:double.infinity,fit:BoxFit.cover)))),
-  const SizedBox(height:20),const Text('Connect with\\nElegance',textAlign:TextAlign.center,style:TextStyle(fontSize:32,fontFamily:'serif',height:1.1)),
-  const SizedBox(height:12),const Padding(padding:EdgeInsets.symmetric(horizontal:36),child:Text('Experience elegant messaging, voice and video tailored for your lifestyle',textAlign:TextAlign.center)),
-  const SizedBox(height:20),const Text('●  ○  ○',style:TextStyle(color:plum)),const SizedBox(height:14),
-  Padding(padding:const EdgeInsets.symmetric(horizontal:24),child:SizedBox(width:double.infinity,height:50,child:FilledButton(style:FilledButton.styleFrom(backgroundColor:plum),onPressed:()=>go(context),child:const Text('Get Started')))),
-  const SizedBox(height:24)])));
- void go(BuildContext context)=>Navigator.pushReplacement(context,MaterialPageRoute(builder:(_)=>const Home()));
+class AuthPage extends StatefulWidget { const AuthPage({super.key}); @override State<AuthPage> createState()=>_AuthPageState(); }
+class _AuthPageState extends State<AuthPage> {
+  final email=TextEditingController(), password=TextEditingController(), name=TextEditingController(), username=TextEditingController();
+  bool signup=false, busy=false; String error='';
+  Future<void> submit() async {
+    setState(() {busy=true; error='';});
+    try {
+      if(signup) {
+        final u=username.text.trim().toLowerCase();
+        if(!RegExp(r'^[a-z0-9_]{3,24}$').hasMatch(u)) throw Exception('اسم المستخدم يجب أن يكون 3-24 حرفاً أو رقماً أو _');
+        final r=await db.auth.signUp(email:email.text.trim(),password:password.text,
+          data:{'display_name':name.text.trim(),'username':u});
+        if(r.session!=null) await db.from('profiles').update({'display_name':name.text.trim(),'username':u}).eq('id',r.user!.id);
+        else error='تم إنشاء الحساب. تحقق من بريدك ثم سجّل الدخول.';
+      } else { await db.auth.signInWithPassword(email:email.text.trim(),password:password.text); }
+    } catch(e) { error=e.toString().replaceFirst('Exception: ',''); }
+    if(mounted)setState(()=>busy=false);
+  }
+  @override Widget build(BuildContext context)=>Scaffold(body:SafeArea(child:Center(child:SingleChildScrollView(
+    padding:const EdgeInsets.all(24),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      const Icon(Icons.local_florist_outlined,color:plum,size:64),
+      const Text('UVS',textAlign:TextAlign.center,style:TextStyle(fontSize:54,fontFamily:'serif',color:plum)),
+      const SizedBox(height:30),Text(signup?'إنشاء حساب':'تسجيل الدخول',textAlign:TextAlign.center,style:const TextStyle(fontSize:24)),
+      if(signup)...[TextField(controller:name,decoration:const InputDecoration(labelText:'الاسم الظاهر')),TextField(controller:username,decoration:const InputDecoration(labelText:'اسم المستخدم'))],
+      TextField(controller:email,keyboardType:TextInputType.emailAddress,decoration:const InputDecoration(labelText:'البريد الإلكتروني')),
+      TextField(controller:password,obscureText:true,decoration:const InputDecoration(labelText:'كلمة المرور')),
+      if(error.isNotEmpty)Text(error,style:const TextStyle(color:Colors.red)),
+      const SizedBox(height:16),FilledButton(onPressed:busy?null:submit,style:FilledButton.styleFrom(backgroundColor:plum),
+        child:Text(busy?'انتظر...':signup?'إنشاء الحساب':'دخول')),
+      TextButton(onPressed:()=>setState(()=>signup=!signup),child:Text(signup?'لدي حساب - دخول':'إنشاء حساب جديد'))
+    ])))));
 }
-class Chat {Chat(this.name,this.text,this.asset,this.time);final String name,asset,time;String text;}
-final chats=[Chat('Aisha Mahmoud','Hey, I sent you the project files...','aisha','10:24 AM'),Chat('Omar Al-Kurd','Voice message (0:45)','omar','9:15 AM'),Chat('UVS Engineering Team','Kareem: The build passed successfully!','','Yesterday'),Chat('Sarah Sterling',"Let's catch up later today.",'sarah','Yesterday')];
-class Avatar extends StatelessWidget{const Avatar(this.asset,{super.key,this.radius=23});final String asset;final double radius;
- @override Widget build(BuildContext context)=>CircleAvatar(radius:radius,backgroundColor:const Color(0xFFE8DEE5),backgroundImage:asset.isEmpty?null:AssetImage('assets/images/$asset.png'),child:asset.isEmpty?const Icon(Icons.groups,color:plum):null);
+class HomePage extends StatefulWidget { const HomePage({super.key}); @override State<HomePage> createState()=>_HomePageState(); }
+class _HomePageState extends State<HomePage> {
+  int tab=0;
+  Future<List<Map<String,dynamic>>> chats() async {
+    final r=await db.from('conversation_members').select('conversation_id, conversations(id,kind,title,last_message_at)')
+      .eq('user_id',db.auth.currentUser!.id).isFilter('archived_at',null);
+    return r.map((e)=>Map<String,dynamic>.from(e['conversations'] as Map)).toList();
+  }
+  Future<void> newChat() async {
+    final user=await showModalBottomSheet<Map<String,dynamic>>(context:context,isScrollControlled:true,builder:(_)=>const SearchSheet());
+    if(user==null||!mounted)return;
+    try {
+      final uid=db.auth.currentUser!.id, other=user['id'] as String;
+      final pair=[uid,other]..sort();
+      var row=await db.from('conversations').select('id').eq('kind','direct')
+        .eq('direct_user_low',pair[0]).eq('direct_user_high',pair[1]).maybeSingle();
+      String id;
+      if(row==null) {
+        row=await db.from('conversations').insert({'kind':'direct','created_by':uid,'direct_user_low':pair[0],'direct_user_high':pair[1]}).select('id').single();
+        id=row['id'].toString();
+        await db.from('conversation_members').insert({'conversation_id':id,'user_id':other,'role':'member'});
+      } else { id=row['id'].toString(); }
+      if(mounted)await Navigator.push(context,MaterialPageRoute(builder:(_)=>ChatPage(id:id,title:user['display_name']?.toString()??'UVS')));
+      if(mounted)setState((){});
+    } catch(e) { if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر إنشاء المحادثة: '+e.toString()))); }
+  }
+  @override Widget build(BuildContext context)=>Scaffold(
+    appBar:AppBar(title:const Text('UVS',style:TextStyle(fontFamily:'serif',fontSize:30,color:plum)),
+      actions:[IconButton(onPressed:()=>setState((){}),icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>db.auth.signOut(),icon:const Icon(Icons.logout))]),
+    body:tab==0?FutureBuilder<List<Map<String,dynamic>>>(future:chats(),builder:(c,s){
+      if(s.hasError)return Center(child:Text('خطأ: '+s.error.toString()));
+      if(!s.hasData)return const Center(child:CircularProgressIndicator());
+      if(s.data!.isEmpty)return const Center(child:Text('لا توجد محادثات. اضغط + لبدء محادثة.'));
+      return RefreshIndicator(onRefresh:()async=>setState((){}),child:ListView(children:s.data!.map((x)=>ListTile(
+        leading:const CircleAvatar(child:Icon(Icons.person,color:plum)),title:Text(x['title']?.toString()??'محادثة UVS'),
+        subtitle:Text(x['kind']=='group'?'مجموعة':'محادثة مباشرة'),
+        onTap:()async{await Navigator.push(context,MaterialPageRoute(builder:(_)=>ChatPage(id:x['id'].toString(),title:x['title']?.toString()??'محادثة UVS')));if(mounted)setState((){});}
+      )).toList()));
+    }):tab==1?const SearchPage():const ProfilePage(),
+    floatingActionButton:tab==0?FloatingActionButton(backgroundColor:plum,foregroundColor:Colors.white,onPressed:newChat,child:const Icon(Icons.edit)):null,
+    bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const [
+      NavigationDestination(icon:Icon(Icons.chat),label:'المحادثات'),
+      NavigationDestination(icon:Icon(Icons.people),label:'المستخدمون'),
+      NavigationDestination(icon:Icon(Icons.settings),label:'الإعدادات')]));
 }
-class Home extends StatefulWidget{const Home({super.key});@override State<Home> createState()=>_HomeState();}
-class _HomeState extends State<Home>{int tab=0;String search='';
- @override Widget build(BuildContext context)=>Scaffold(body:SafeArea(child:Column(children:[
-  Padding(padding:const EdgeInsets.fromLTRB(20,12,16,8),child:Row(children:[const Text('UVS',style:TextStyle(fontSize:32,fontFamily:'serif',color:plum)),const SizedBox(width:6),const CircleAvatar(radius:4,backgroundColor:Colors.green),const Spacer(),IconButton(onPressed:()=>notice('No notifications'),icon:const Icon(Icons.notifications_none)),IconButton(onPressed:()=>notice('Profile'),icon:const Icon(Icons.account_circle_outlined))])),
-  if(tab==0)Padding(padding:const EdgeInsets.fromLTRB(16,0,16,12),child:TextField(onChanged:(v)=>setState(()=>search=v),decoration:InputDecoration(hintText:'Search chats, contacts, calls...',prefixIcon:const Icon(Icons.search),filled:true,fillColor:const Color(0xFFF0ECE9),border:OutlineInputBorder(borderRadius:BorderRadius.circular(12),borderSide:BorderSide.none)))),
-  Expanded(child:tab==0?chatList():tab==1?simpleList('Recent Calls',Icons.call):tab==2?simpleList('Stories',Icons.play_circle_outline):settings()),
- ])),floatingActionButton:tab==0?FloatingActionButton.small(backgroundColor:plum,foregroundColor:Colors.white,onPressed:()=>showModalBottomSheet<void>(context:context,builder:(ctx)=>SafeArea(child:Column(mainAxisSize:MainAxisSize.min,children:[const ListTile(title:Text('New chat')),...chats.map((c)=>ListTile(title:Text(c.name),onTap:(){Navigator.pop(ctx);open(c);})),]))),child:const Icon(Icons.edit)):null,
- bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:const [NavigationDestination(icon:Icon(Icons.chat_bubble_outline),label:'Chats'),NavigationDestination(icon:Icon(Icons.call_outlined),label:'Calls'),NavigationDestination(icon:Icon(Icons.video_library_outlined),label:'Stories'),NavigationDestination(icon:Icon(Icons.settings_outlined),label:'Settings')]));
- Widget chatList(){final list=chats.where((c)=>('${c.name} ${c.text}').toLowerCase().contains(search.toLowerCase())).toList();return Column(children:[
-  SizedBox(height:88,child:ListView(scrollDirection:Axis.horizontal,children:[for(final c in chats)Padding(padding:const EdgeInsets.symmetric(horizontal:9),child:Column(children:[Avatar(c.asset,radius:26),const SizedBox(height:4),Text(c.name.split(' ').first,style:const TextStyle(fontSize:11))]))])),
-  Expanded(child:ListView.builder(padding:const EdgeInsets.all(12),itemCount:list.length,itemBuilder:(context,i){final c=list[i];return Card(color:Colors.white,elevation:0,child:ListTile(onTap:()=>open(c),leading:Avatar(c.asset),title:Text(c.name,style:const TextStyle(fontWeight:FontWeight.w600,fontSize:14)),subtitle:Text(c.text,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12)),trailing:Text(c.time,style:const TextStyle(fontSize:10))));}))
- ]);}
- Widget simpleList(String title,IconData icon)=>ListView(children:[ListTile(title:Text(title,style:const TextStyle(fontSize:22))),for(final c in chats)ListTile(leading:Avatar(c.asset),title:Text(c.name),trailing:Icon(icon,color:plum),onTap:()=>notice('Demo only'))]);
- Widget settings()=>ListView(children:[const ListTile(title:Text('UVS Member'),subtitle:Text('Available')),for(final name in ['Account','Privacy','Notifications','Appearance','About UVS'])ListTile(title:Text(name),trailing:const Icon(Icons.chevron_right),onTap:()=>notice('$name demo'))]);
- void open(Chat c)async{await Navigator.push(context,MaterialPageRoute(builder:(_)=>Conversation(chat:c)));setState((){});}
- void notice(String text)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(text)));
+class SearchSheet extends StatefulWidget { const SearchSheet({super.key}); @override State<SearchSheet> createState()=>_SearchSheetState(); }
+class _SearchSheetState extends State<SearchSheet> {
+  final q=TextEditingController(); List<Map<String,dynamic>> users=[]; bool busy=false;
+  Future<void> search() async {
+    if(q.text.trim().length<3)return; setState(()=>busy=true);
+    try { final r=await db.from('profiles').select('id,username,display_name').or('username.ilike.%'+q.text.trim()+'%,display_name.ilike.%'+q.text.trim()+'%').neq('id',db.auth.currentUser!.id).limit(25);
+      users=List<Map<String,dynamic>>.from(r); } catch(_) {}
+    if(mounted)setState(()=>busy=false);
+  }
+  @override Widget build(BuildContext context)=>Padding(padding:EdgeInsets.only(left:16,right:16,top:20,bottom:MediaQuery.of(context).viewInsets.bottom+20),
+    child:SizedBox(height:440,child:Column(children:[const Text('بدء محادثة',style:TextStyle(fontSize:20)),TextField(controller:q,onChanged:(_)=>search(),decoration:const InputDecoration(hintText:'ابحث بالاسم أو username')),
+      if(busy)const LinearProgressIndicator(),Expanded(child:ListView(children:users.map((u)=>ListTile(title:Text(u['display_name']??'UVS User'),
+        subtitle:Text('@'+(u['username']??'')),onTap:()=>Navigator.pop(context,u))).toList()))])));
 }
-class Conversation extends StatefulWidget{const Conversation({super.key,required this.chat});final Chat chat;@override State<Conversation> createState()=>_ConversationState();}
-class _ConversationState extends State<Conversation>{final input=TextEditingController();final messages=<(String,bool)>[];
- @override void initState(){super.initState();messages.add((widget.chat.text,false));}
- @override void dispose(){input.dispose();super.dispose();}
- void send(){final text=input.text.trim();if(text.isEmpty)return;setState((){messages.add((text,true));widget.chat.text=text;input.clear();});}
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Row(children:[Avatar(widget.chat.asset,radius:18),const SizedBox(width:8),Flexible(child:Text(widget.chat.name,style:const TextStyle(fontSize:16)))])),body:Column(children:[
-  Expanded(child:ListView.builder(padding:const EdgeInsets.all(16),itemCount:messages.length,itemBuilder:(ctx,i){final m=messages[i];return Align(alignment:m.$2?Alignment.centerRight:Alignment.centerLeft,child:Container(margin:const EdgeInsets.only(bottom:8),padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:m.$2?plum:Colors.white,borderRadius:BorderRadius.circular(18)),child:Text(m.$1,style:TextStyle(color:m.$2?Colors.white:Colors.black))));})),
-  SafeArea(child:Padding(padding:const EdgeInsets.all(12),child:Row(children:[Expanded(child:TextField(controller:input,onSubmitted:(_)=>send(),decoration:const InputDecoration(hintText:'Write a message...'))),IconButton(onPressed:send,icon:const Icon(Icons.send,color:plum))])))]));
+class SearchPage extends StatefulWidget { const SearchPage({super.key}); @override State<SearchPage> createState()=>_SearchPageState(); }
+class _SearchPageState extends State<SearchPage> {
+  final q=TextEditingController(); List<Map<String,dynamic>> users=[]; bool busy=false;
+  Future<void> search() async {
+    if(q.text.trim().length<3)return;setState(()=>busy=true);
+    try { final r=await db.from('profiles').select('id,username,display_name').or('username.ilike.%'+q.text.trim()+'%,display_name.ilike.%'+q.text.trim()+'%').neq('id',db.auth.currentUser!.id).limit(30);users=List<Map<String,dynamic>>.from(r); }
+    catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}
+    if(mounted)setState(()=>busy=false);
+  }
+  @override Widget build(BuildContext context)=>Column(children:[Padding(padding:const EdgeInsets.all(16),child:TextField(controller:q,onChanged:(_)=>search(),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'ابحث عن مستخدم',border:OutlineInputBorder()))),
+    if(busy)const LinearProgressIndicator(),Expanded(child:ListView(children:users.map((u)=>ListTile(title:Text(u['display_name']??'UVS User'),subtitle:Text('@'+(u['username']??'')),leading:const CircleAvatar(child:Icon(Icons.person)),
+      onTap:()async{try{final uid=db.auth.currentUser!.id,other=u['id'] as String,pair=[uid,other]..sort();
+        var r=await db.from('conversations').select('id').eq('kind','direct').eq('direct_user_low',pair[0]).eq('direct_user_high',pair[1]).maybeSingle();String id;
+        if(r==null){r=await db.from('conversations').insert({'kind':'direct','created_by':uid,'direct_user_low':pair[0],'direct_user_high':pair[1]}).select('id').single();id=r['id'].toString();await db.from('conversation_members').insert({'conversation_id':id,'user_id':other});}else{id=r['id'].toString();}
+        if(mounted)await Navigator.push(context,MaterialPageRoute(builder:(_)=>ChatPage(id:id,title:u['display_name']??'UVS')));
+      }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}}
+    )).toList()))]);
+}
+class ChatPage extends StatefulWidget { const ChatPage({super.key,required this.id,required this.title}); final String id,title; @override State<ChatPage> createState()=>_ChatPageState(); }
+class _ChatPageState extends State<ChatPage> {
+  final input=TextEditingController(); final picker=ImagePicker(); bool busy=false;
+  Future<void> send() async {
+    final body=input.text.trim();if(body.isEmpty)return;input.clear();setState(()=>busy=true);
+    try{await db.from('messages').insert({'conversation_id':widget.id,'sender_id':db.auth.currentUser!.id,'message_type':'text','body':body});}
+    catch(e){input.text=body;if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('فشل الإرسال: '+e.toString())));}
+    if(mounted)setState(()=>busy=false);
+  }
+  Future<void> attach() async {
+    try{final f=await picker.pickImage(source:ImageSource.gallery,imageQuality:85);if(f==null)return;setState(()=>busy=true);
+      final uid=db.auth.currentUser!.id,ext=f.name.split('.').last.toLowerCase(),path=widget.id+'/'+uid+'/'+DateTime.now().microsecondsSinceEpoch.toString()+'.'+ext;
+      await db.storage.from('uvs-media').uploadBinary(path,await f.readAsBytes(),fileOptions:FileOptions(contentType:f.mimeType??'image/jpeg'));
+      await db.from('messages').insert({'conversation_id':widget.id,'sender_id':uid,'message_type':'image','media_path':path});
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('فشل رفع الصورة: '+e.toString())));}
+    if(mounted)setState(()=>busy=false);
+  }
+  Future<void> markRead()async{try{await db.from('conversation_members').update({'last_read_at':DateTime.now().toUtc().toIso8601String()}).eq('conversation_id',widget.id).eq('user_id',db.auth.currentUser!.id);}catch(_){}}
+  @override void initState(){super.initState();markRead();}
+  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(widget.title)),body:Column(children:[
+    Expanded(child:StreamBuilder<List<Map<String,dynamic>>>(stream:db.from('messages').stream(primaryKey:['id']).eq('conversation_id',widget.id).order('created_at'),
+      builder:(c,s){if(s.hasError)return Center(child:Text(s.error.toString()));if(!s.hasData)return const Center(child:CircularProgressIndicator());
+        final list=s.data!.where((m)=>m['deleted_at']==null).toList();
+        return ListView.builder(padding:const EdgeInsets.all(12),itemCount:list.length,itemBuilder:(c,i){final m=list[i],mine=m['sender_id']==db.auth.currentUser!.id;
+          return Align(alignment:mine?Alignment.centerRight:Alignment.centerLeft,child:Container(margin:const EdgeInsets.only(bottom:8),padding:const EdgeInsets.all(12),constraints:const BoxConstraints(maxWidth:280),
+            decoration:BoxDecoration(color:mine?plum:Colors.white,borderRadius:BorderRadius.circular(16)),
+            child:m['message_type']=='image'&&m['media_path']!=null?FutureBuilder<String>(future:db.storage.from('uvs-media').createSignedUrl(m['media_path'],3600),
+              builder:(c,u)=>u.hasData?Image.network(u.data!,width:210):const SizedBox(width:180,height:100,child:Center(child:CircularProgressIndicator())))
+              :Text(m['body']?.toString()??'',style:TextStyle(color:mine?Colors.white:Colors.black))));
+        });})),
+    SafeArea(child:Padding(padding:const EdgeInsets.all(8),child:Row(children:[IconButton(onPressed:busy?null:attach,icon:const Icon(Icons.attach_file,color:plum)),
+      Expanded(child:TextField(controller:input,minLines:1,maxLines:4,onSubmitted:(_)=>send(),decoration:const InputDecoration(hintText:'اكتب رسالة...',border:OutlineInputBorder()))),
+      IconButton(onPressed:busy?null:send,icon:const Icon(Icons.send,color:plum))])))
+  ]));
+}
+class ProfilePage extends StatelessWidget { const ProfilePage({super.key}); @override Widget build(BuildContext context)=>FutureBuilder<Map<String,dynamic>>(
+  future:db.from('profiles').select().eq('id',db.auth.currentUser!.id).single(),builder:(c,s){final p=s.data;return ListView(padding:const EdgeInsets.all(18),children:[
+    const CircleAvatar(radius:38,child:Icon(Icons.person,size:40)),const SizedBox(height:12),
+    Center(child:Text(p?['display_name']?.toString()??'UVS Member',style:const TextStyle(fontSize:20))),
+    Center(child:Text('@'+(p?['username']?.toString()??''))),
+    ListTile(leading:const Icon(Icons.email),title:Text(db.auth.currentUser!.email??'')),
+    ListTile(leading:const Icon(Icons.logout),title:const Text('تسجيل الخروج'),onTap:()=>db.auth.signOut())
+  ];}));
 }
