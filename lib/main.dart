@@ -61,6 +61,13 @@ class _AuthPageState extends State<AuthPage> {
 class HomePage extends StatefulWidget { const HomePage({super.key}); @override State<HomePage> createState()=>_HomePageState(); }
 class _HomePageState extends State<HomePage> {
   int tab=0;
+  @override void initState(){super.initState(); _syncProfile();}
+  Future<void> _syncProfile() async {
+    final u=db.auth.currentUser; if(u==null)return;
+    final meta=u.userMetadata??{}; final username=meta['username'];
+    if(username==null)return;
+    try { await db.from('profiles').update({'username':username,'display_name':meta['display_name']??'UVS User'}).eq('id',u.id); } catch (_) {}
+  }
   Future<List<Map<String,dynamic>>> chats() async {
     final r=await db.from('conversation_members').select('conversation_id, conversations(id,kind,title,last_message_at)')
       .eq('user_id',db.auth.currentUser!.id).isFilter('archived_at',null);
@@ -177,5 +184,5 @@ class ProfilePage extends StatelessWidget { const ProfilePage({super.key}); @ove
     Center(child:Text('@'+(p?['username']?.toString()??''))),
     ListTile(leading:const Icon(Icons.email),title:Text(db.auth.currentUser!.email??'')),
     ListTile(leading:const Icon(Icons.logout),title:const Text('تسجيل الخروج'),onTap:()=>db.auth.signOut())
-  ];}));
+  ]);});
 }
