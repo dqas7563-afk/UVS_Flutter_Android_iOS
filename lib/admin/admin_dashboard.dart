@@ -20,29 +20,35 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
 
   Future<void> _loadAccess() async {
     final uid=widget.client.auth.currentUser?.id;
-    if(uid==null){setState(()=>{loading=false,error='سجّل الدخول أولاً'});return;}
+    if(uid==null){setState(() { loading = false; error = 'سجّل الدخول أولاً'; });return;}
     try {
       final row=await widget.client.from('admin_roles').select('role')
         .eq('user_id',uid).eq('is_active',true).maybeSingle();
-      if(row==null){setState(()=>{loading=false,role=null});return;}
+      if(row==null){setState(() { loading = false; role = null; });return;}
       role=row['role'] as String?;
       await _loadData();
-    } catch(e){setState(()=>{loading=false,error='تعذر التحقق من الصلاحيات: $e'});}
+    } catch(e){setState(() { loading = false; error = 'تعذر التحقق من الصلاحيات: $e'; });}
   }
 
   Future<void> _loadData() async {
-    setState(()=>{loading=true,error=null});
+    setState(() { loading = true; error = null; });
     try {
-      final r=await Future.wait([
-        widget.client.from('profiles').select('id,username,display_name,verification_status,created_at').order('created_at',ascending:false).limit(100),
-        widget.client.from('verification_requests').select('id,user_id,applicant_type,legal_name,status,created_at').order('created_at',ascending:false).limit(100),
-        widget.client.from('user_reports').select('id,reporter_id,target_user_id,target_type,reason,status,created_at').order('created_at',ascending:false).limit(100),
-        widget.client.from('user_bans').select('id,user_id,reason,expires_at,is_active,created_at').order('created_at',ascending:false).limit(100),
-      ]);
-      users=List<Map<String,dynamic>>.from(r[0]);
-      verifications=List<Map<String,dynamic>>.from(r[1]);
-      reports=List<Map<String,dynamic>>.from(r[2]);
-      bans=List<Map<String,dynamic>>.from(r[3]);
+      users=List<Map<String,dynamic>>.from(await widget.client.from('profiles')
+        .select('id,username,display_name,verification_status,created_at')
+        .order('created_at',ascending:false).limit(100));
+      if (role == 'super_admin' || role == 'verifier') {
+        verifications=List<Map<String,dynamic>>.from(await widget.client.from('verification_requests')
+          .select('id,user_id,applicant_type,legal_name,status,created_at')
+          .order('created_at',ascending:false).limit(100));
+      }
+      if (['super_admin','moderator','support'].contains(role)) {
+        final r=await Future.wait([
+          widget.client.from('user_reports').select('id,reporter_id,target_user_id,target_type,reason,status,created_at').order('created_at',ascending:false).limit(100),
+          widget.client.from('user_bans').select('id,user_id,reason,expires_at,is_active,created_at').order('created_at',ascending:false).limit(100),
+        ]);
+        reports=List<Map<String,dynamic>>.from(r[0]);
+        bans=List<Map<String,dynamic>>.from(r[1]);
+      }
     } catch(e){error='فشل تحميل البيانات: $e';}
     if(mounted)setState(()=>loading=false);
   }
