@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 const supabaseUrl = 'https://cetwebumbxxnlaltbxes.supabase.co';
-const supabasePublishableKey = 'sb_publishable_2k1rtIPuwmdDLWUqc4RcHw_AhN-AhZK';
+const supabasePublishableKey = 'sb_publishable_8hr5k-M7_4I5dNliduf47w_dP4hIoyt';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,7 +26,7 @@ class _StartState extends State<Start>{
     Positioned.fill(child:Container(color:cream)),Positioned(left:0,right:0,bottom:0,height:230,child:Image.asset('assets/images/fabric.png',fit:BoxFit.cover)),
     Center(child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.local_florist_outlined,size:70,color:plum),
     const Text('UVS',style:TextStyle(fontFamily:'serif',fontSize:68,color:plum)),const Text('P R E M I U M   M E S S A G I N G',style:TextStyle(fontSize:10,color:Colors.grey)),
-    const SizedBox(height:28),const Text('Connected in Every Dimension',style:TextStyle(color:Colors.grey))]))]));
+    const SizedBox(height:28),const Text('Connected in Every Dimension',style:TextStyle(color:Colors.grey))]))])); 
 }
 class Welcome extends StatelessWidget{const Welcome({super.key});
  @override Widget build(BuildContext context)=>Scaffold(body:SafeArea(child:Column(children:[
@@ -54,7 +54,8 @@ class _HomeState extends State<Home>{int tab=0;String search='';
  bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:const [NavigationDestination(icon:Icon(Icons.chat_bubble_outline),label:'Chats'),NavigationDestination(icon:Icon(Icons.call_outlined),label:'Calls'),NavigationDestination(icon:Icon(Icons.video_library_outlined),label:'Stories'),NavigationDestination(icon:Icon(Icons.settings_outlined),label:'Settings')]));
  Widget chatList(){final list=chats.where((c)=>('${c.name} ${c.text}').toLowerCase().contains(search.toLowerCase())).toList();return Column(children:[
   SizedBox(height:88,child:ListView(scrollDirection:Axis.horizontal,children:[for(final c in chats)Padding(padding:const EdgeInsets.symmetric(horizontal:9),child:Column(children:[Avatar(c.asset,radius:26),const SizedBox(height:4),Text(c.name.split(' ').first,style:const TextStyle(fontSize:11))]))])),
-  Expanded(child:ListView.builder(padding:const EdgeInsets.all(12),itemCount:list.length,itemBuilder:(context,i){final c=list[i];return Card(color:Colors.white,elevation:0,child:ListTile(onTap:()=>open(c),leading:Avatar(c.asset),title:Text(c.name,style:const TextStyle(fontWeight:FontWeight.w600,fontSize:14)),subtitle:Text(c.text,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12)),trailing:Text(c.time,style:const TextStyle(fontSize:10))));}))]);}
+  Expanded(child:ListView.builder(padding:const EdgeInsets.all(12),itemCount:list.length,itemBuilder:(context,i){final c=list[i];return Card(color:Colors.white,elevation:0,child:ListTile(onTap:()=>open(c),leading:Avatar(c.asset),title:Text(c.name,style:const TextStyle(fontWeight:FontWeight.w600,fontSize:14)),subtitle:Text(c.text,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12)),trailing:Text(c.time,style:const TextStyle(fontSize:10))));}))
+ ]);}
  Widget simpleList(String title,IconData icon)=>ListView(children:[ListTile(title:Text(title,style:const TextStyle(fontSize:22))),for(final c in chats)ListTile(leading:Avatar(c.asset),title:Text(c.name),trailing:Icon(icon,color:plum),onTap:()=>notice('Demo only'))]);
  Widget settings()=>ListView(children:[const ListTile(title:Text('UVS Member'),subtitle:Text('Available')),for(final name in ['Account','Privacy','Notifications','Appearance','About UVS'])ListTile(title:Text(name),trailing:const Icon(Icons.chevron_right),onTap:()=>notice('$name demo'))]);
  void open(Chat c)async{await Navigator.push(context,MaterialPageRoute(builder:(_)=>Conversation(chat:c)));setState((){});}
