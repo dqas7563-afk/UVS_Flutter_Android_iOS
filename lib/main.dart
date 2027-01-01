@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'admin/admin_dashboard.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -115,7 +116,7 @@ class _HomePageState extends State<HomePage> {
   }
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('UVS',style:TextStyle(fontFamily:'serif',fontSize:30,color:plum)),
-      actions:[IconButton(onPressed:newGroup,tooltip:'مجموعة جديدة',icon:const Icon(Icons.group_add)),
+      actions:[IconButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>AdminDashboardPage(client:db))),tooltip:'لوحة الإدارة',icon:const Icon(Icons.admin_panel_settings)),IconButton(onPressed:newGroup,tooltip:'مجموعة جديدة',icon:const Icon(Icons.group_add)),
         IconButton(onPressed:()=>setState((){}),icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>db.auth.signOut(),icon:const Icon(Icons.logout))]),
     body:tab==0?FutureBuilder<List<Map<String,dynamic>>>(future:chats(),builder:(c,s){
       if(s.hasError)return Center(child:Text('خطأ: '+s.error.toString()));
