@@ -1,5 +1,18 @@
 import 'package:flutter/material.dart';
-void main() => runApp(const UVS());
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+const supabaseUrl = 'https://cetwebumbxxnlaltbxes.supabase.co';
+const supabasePublishableKey = 'sb_publishable_2k1rtIPuwmdDLWUqc4RcHw_AhN-AhZK';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Supabase.initialize(
+    url: supabaseUrl,
+    publishableKey: supabasePublishableKey,
+  );
+  runApp(const UVS());
+}
+
 const plum = Color(0xFF543248), cream = Color(0xFFFAF8F4);
 class UVS extends StatelessWidget {
   const UVS({super.key});
@@ -19,7 +32,7 @@ class Welcome extends StatelessWidget{const Welcome({super.key});
  @override Widget build(BuildContext context)=>Scaffold(body:SafeArea(child:Column(children:[
   Align(alignment:Alignment.centerRight,child:TextButton(onPressed:()=>go(context),child:const Text('Skip'))),
   Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:20),child:ClipRRect(borderRadius:BorderRadius.circular(28),child:Image.asset('assets/images/people.png',width:double.infinity,fit:BoxFit.cover)))),
-  const SizedBox(height:20),const Text('Connect with\nElegance',textAlign:TextAlign.center,style:TextStyle(fontSize:32,fontFamily:'serif',height:1.1)),
+  const SizedBox(height:20),const Text('Connect with\\nElegance',textAlign:TextAlign.center,style:TextStyle(fontSize:32,fontFamily:'serif',height:1.1)),
   const SizedBox(height:12),const Padding(padding:EdgeInsets.symmetric(horizontal:36),child:Text('Experience elegant messaging, voice and video tailored for your lifestyle',textAlign:TextAlign.center)),
   const SizedBox(height:20),const Text('●  ○  ○',style:TextStyle(color:plum)),const SizedBox(height:14),
   Padding(padding:const EdgeInsets.symmetric(horizontal:24),child:SizedBox(width:double.infinity,height:50,child:FilledButton(style:FilledButton.styleFrom(backgroundColor:plum),onPressed:()=>go(context),child:const Text('Get Started')))),
