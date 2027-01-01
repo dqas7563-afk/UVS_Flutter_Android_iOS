@@ -91,9 +91,32 @@ class _HomePageState extends State<HomePage> {
       if(mounted)setState((){});
     } catch(e) { if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر إنشاء المحادثة: '+e.toString()))); }
   }
+  Future<void> newGroup() async {
+    final title=TextEditingController(), members=TextEditingController();
+    final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('إنشاء مجموعة'),
+      content:Column(mainAxisSize:MainAxisSize.min,children:[
+        TextField(controller:title,decoration:const InputDecoration(labelText:'اسم المجموعة')),
+        TextField(controller:members,decoration:const InputDecoration(labelText:'أسماء المستخدمين مفصولة بفواصل'))
+      ]),
+      actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('إلغاء')),
+        FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('إنشاء'))]));
+    if(ok!=true||!mounted)return;
+    try {
+      final uid=db.auth.currentUser!.id;
+      final names=members.text.split(',').map((x)=>x.trim().replaceFirst('@','').toLowerCase()).where((x)=>x.isNotEmpty).toSet().toList();
+      final profiles=names.isEmpty?[]:await db.from('profiles').select('id,username').inFilter('username',names);
+      final ids=profiles.map((x)=>x['id'].toString()).where((x)=>x!=uid).toSet().toList();
+      final created=await db.from('conversations').insert({'kind':'group','title':title.text.trim().isEmpty?'مجموعة UVS':title.text.trim(),'created_by':uid}).select('id').single();
+      final cid=created['id'].toString();
+      if(ids.isNotEmpty) await db.from('conversation_members').insert(ids.map((id)=>{'conversation_id':cid,'user_id':id,'role':'member'}).toList());
+      if(mounted)await Navigator.push(context,MaterialPageRoute(builder:(_)=>ChatPage(id:cid,title:title.text.trim().isEmpty?'مجموعة UVS':title.text.trim())));
+      if(mounted)setState((){});
+    } catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر إنشاء المجموعة: '+e.toString())));}
+  }
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('UVS',style:TextStyle(fontFamily:'serif',fontSize:30,color:plum)),
-      actions:[IconButton(onPressed:()=>setState((){}),icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>db.auth.signOut(),icon:const Icon(Icons.logout))]),
+      actions:[IconButton(onPressed:newGroup,tooltip:'مجموعة جديدة',icon:const Icon(Icons.group_add)),
+        IconButton(onPressed:()=>setState((){}),icon:const Icon(Icons.refresh)),IconButton(onPressed:()=>db.auth.signOut(),icon:const Icon(Icons.logout))]),
     body:tab==0?FutureBuilder<List<Map<String,dynamic>>>(future:chats(),builder:(c,s){
       if(s.hasError)return Center(child:Text('خطأ: '+s.error.toString()));
       if(!s.hasData)return const Center(child:CircularProgressIndicator());
