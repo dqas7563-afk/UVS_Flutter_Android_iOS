@@ -134,7 +134,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
         leading:const CircleAvatar(child:Icon(Icons.person)),
         title:Text(u['display_name']?.toString()??'مستخدم UVS'),
         subtitle:Text('@${u['username']??'—'} • ${u['verification_status']??'unverified'}'),
-        trailing:IconButton(icon:const Icon(Icons.block,color:Colors.red),onPressed:()=>_ban(u))
+        trailing:['super_admin','moderator'].contains(role)?IconButton(icon:const Icon(Icons.block,color:Colors.red),onPressed:()=>_ban(u)):null
       ))).toList()))
     ]);
   }
@@ -161,7 +161,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   Widget _bans()=>ListView(padding:const EdgeInsets.all(12),children:bans.map((b)=>Card(child:ListTile(
     leading:Icon(b['is_active']==true?Icons.block:Icons.check_circle,color:b['is_active']==true?Colors.red:Colors.green),
     title:Text(b['reason']?.toString()??'حظر'),subtitle:Text('User ID: ${b['user_id']}'),
-    trailing:b['is_active']==true?TextButton(onPressed:()=>_unban(b),child:const Text('رفع الحظر')):const Text('مرفوع')
+    trailing:b['is_active']==true?(['super_admin','moderator'].contains(role)?TextButton(onPressed:()=>_unban(b),child:const Text('رفع الحظر')):const SizedBox.shrink()):const Text('مرفوع')
   ))).toList());
   Widget _heading(String s)=>Padding(padding:const EdgeInsets.all(8),child:Text(s,style:const TextStyle(color:plum,fontSize:17,fontWeight:FontWeight.bold)));
   Widget _notice(String s)=>Center(child:Padding(padding:const EdgeInsets.all(24),child:Text(s,textAlign:TextAlign.center)));
