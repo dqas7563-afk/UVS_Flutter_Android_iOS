@@ -102,7 +102,14 @@ class _HomePageState extends State<HomePage> {
         FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('إنشاء'))]));
     if(ok!=true||!mounted)return;
     try {
-      final uid=db.auth.currentUser!.id;
+      // Refresh and verify the authenticated session before creating a group.
+      await db.auth.refreshSession();
+      final session=db.auth.currentSession;
+      final signedInUser=await db.auth.getUser();
+      if(session==null || signedInUser.user==null) {
+        throw Exception('انتهت جلسة الدخول. سجّل الدخول مجدداً ثم حاول إنشاء المجموعة.');
+      }
+      final uid=signedInUser.user!.id;
       final names=members.text.split(',').map((x)=>x.trim().replaceFirst('@','').toLowerCase()).where((x)=>x.isNotEmpty).toSet().toList();
       final profiles=names.isEmpty?[]:await db.from('profiles').select('id,username').inFilter('username',names);
       final ids=profiles.map((x)=>x['id'].toString()).where((x)=>x!=uid).toSet().toList();
